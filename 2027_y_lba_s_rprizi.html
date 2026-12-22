@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 Yılbaşı Sürprizi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        gold: '#f5c76b',
+                        rose: '#e11d48',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Yılbaşı Teması: Koyu Çam Yeşili & Bordo Arka Planı */
+        body {
+            background: radial-gradient(circle at 50% 0%, #143d2b 0%, #0b2419 52%, #1c0b10 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+        }
+
+        /* Arka plan ve havai fişek canvas'ları */
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #snowCanvas { z-index: 1; }
+        #fireworksCanvas { z-index: 2; }
+
+        /* Cam Efekti (Glassmorphism) */
+        .glass-card {
+            background: rgba(10, 28, 20, 0.62);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(245, 199, 107, 0.28);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card-final {
+            background: rgba(24, 10, 14, 0.68);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(245, 199, 107, 0.45);
+            box-shadow: 0 0 60px rgba(225, 29, 72, 0.22), 0 25px 60px rgba(0, 0, 0, 0.72);
+        }
+
+        /* Yumuşak Giriş Animasyonları */
+        .fade-in {
+            animation: fadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .float-slow {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+
+        /* Doğru / Yanlış Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* Daktilo imleci */
+        .cursor-blink::after {
+            content: '|';
+            color: #f5c76b;
+            animation: blink 1s step-end infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Şık Yılbaşı Kırmızı/Bordo Buton */
+        .btn-magic {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 50%, #9f1239 100%);
+            box-shadow: 0 8px 25px rgba(225, 29, 72, 0.38);
+            transition: all 0.25s ease;
+        }
+
+        .btn-magic:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(225, 29, 72, 0.55);
+        }
+
+        .btn-magic:active {
+            transform: translateY(0px) scale(0.98);
+        }
+
+        /* =====================================================================
+           YAVAŞ & SİNEMATİK ÇİÇEK -> "BU SANA" -> BUKET ANİMASYONU
+           ===================================================================== */
+        .flower-stage {
+            position: relative;
+            width: 300px;
+            height: 360px;
+            margin: 0 auto;
+        }
+
+        .single-flower-wrap {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: center 62%;
+            transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.1s ease;
+            z-index: 3;
+        }
+
+        .bouquet-wrap {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transform: translateY(42px) scale(0.84);
+            transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1), transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .soil-mound {
+            opacity: 0;
+            transform: scaleX(0.25);
+            transform-origin: center bottom;
+            transition: opacity 0.8s ease;
+        }
+
+        .flower-stem {
+            stroke-dasharray: 210;
+            stroke-dashoffset: 210;
+        }
+
+        .flower-leaf-left {
+            transform-origin: 150px 245px;
+            transform: scale(0) rotate(28deg);
+            opacity: 0;
+        }
+
+        .flower-leaf-right {
+            transform-origin: 150px 220px;
+            transform: scale(0) rotate(-28deg);
+            opacity: 0;
+        }
+
+        .flower-bloom {
+            transform-origin: 150px 128px;
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        .petal {
+            transform-origin: 150px 136px;
+        }
+
+        .flower-center-glow {
+            opacity: 0;
+            transform-origin: 150px 118px;
+            transform: scale(0.2);
+        }
+
+        .flower-core-burst {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            transform: translate(-50%, -50%) scale(0);
+            background: radial-gradient(circle, #fff7d6 0%, #f5c76b 45%, rgba(225, 29, 72, 0.78) 74%, transparent 100%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .for-you-text {
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 1s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ADIM 1: Yavaş ve Akıcı Çiçek Büyümesi (2.5s) */
+        .animate-flower .soil-mound {
+            animation: soilReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-flower .flower-stem {
+            animation: growStem 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+        }
+
+        .animate-flower .flower-leaf-left {
+            animation: openLeafLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
+        }
+
+        .animate-flower .flower-leaf-right {
+            animation: openLeafRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1.2s forwards;
+        }
+
+        .animate-flower .flower-bloom {
+            animation: bloomGrow 1.35s cubic-bezier(0.22, 1, 0.36, 1) 1.4s forwards;
+        }
+
+        .animate-flower .petal-outer-left {
+            animation: spreadOuterLeft 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.75s forwards;
+        }
+
+        .animate-flower .petal-outer-right {
+            animation: spreadOuterRight 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.75s forwards;
+        }
+
+        .animate-flower .petal-mid-left {
+            animation: spreadMidLeft 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1.9s forwards;
+        }
+
+        .animate-flower .petal-mid-right {
+            animation: spreadMidRight 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1.9s forwards;
+        }
+
+        .animate-flower .petal-inner-left {
+            animation: spreadInnerLeft 1.1s cubic-bezier(0.22, 1, 0.36, 1) 2.05s forwards;
+        }
+
+        .animate-flower .petal-inner-right {
+            animation: spreadInnerRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) 2.05s forwards;
+        }
+
+        .animate-flower .flower-center-glow {
+            animation: centerGlowPulse 1.4s ease-out 2.15s forwards;
+        }
+
+        /* ADIM 2: "Bu sana... 🌹" Yazısı */
+        .show-for-you .for-you-text {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ADIM 3: Tek Çiçek Yavaşça Süzülüp Buketin Ortasına Yerleşir */
+        .into-bouquet .soil-mound {
+            opacity: 0 !important;
+        }
+
+        .into-bouquet .single-flower-wrap {
+            transform: translateY(34px) scale(0.58);
+        }
+
+        .into-bouquet .bouquet-wrap {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .into-bouquet .for-you-text {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+
+        /* ADIM 4: Buket Işık Patlamasıyla Açılır ve Final Kartı Ortadan Çıkar */
+        .burst-open .flower-core-burst {
+            animation: coreBurst 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .burst-open .bouquet-wrap {
+            transform: translateY(10px) scale(1.14);
+            opacity: 0.18;
+        }
+
+        .burst-open .single-flower-wrap {
+            transform: translateY(20px) scale(0.68);
+            opacity: 0;
+        }
+
+        @keyframes soilReveal { to { opacity: 1; transform: scaleX(1); } }
+        @keyframes growStem { to { stroke-dashoffset: 0; } }
+        @keyframes openLeafLeft { to { opacity: 1; transform: scale(1) rotate(0deg); } }
+        @keyframes openLeafRight { to { opacity: 1; transform: scale(1) rotate(0deg); } }
+        @keyframes bloomGrow {
+            0% { opacity: 0; transform: scale(0); }
+            65% { opacity: 1; transform: scale(1.07); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes spreadOuterLeft { to { transform: rotate(-36deg); } }
+        @keyframes spreadOuterRight { to { transform: rotate(36deg); } }
+        @keyframes spreadMidLeft { to { transform: rotate(-22deg); } }
+        @keyframes spreadMidRight { to { transform: rotate(22deg); } }
+        @keyframes spreadInnerLeft { to { transform: rotate(-11deg); } }
+        @keyframes spreadInnerRight { to { transform: rotate(11deg); } }
+        @keyframes centerGlowPulse {
+            0% { opacity: 0; transform: scale(0.2); }
+            60% { opacity: 1; transform: scale(1.18); }
+            100% { opacity: 0.8; transform: scale(1); }
+        }
+        @keyframes coreBurst {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+            45% { opacity: 0.98; transform: translate(-50%, -50%) scale(14); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(24); }
+        }
+
+        .final-emerge {
+            animation: finalEmerge 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes finalEmerge {
+            from {
+                opacity: 0;
+                transform: scale(0.22) translateY(28px);
+                filter: blur(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+                filter: blur(0px);
+            }
+        }
+
+        /* =====================================================================
+           3 KUTUYA ÖZEL BÜYÜK POP-UP ÇIKIŞ EFEKTLERİ
+           ===================================================================== */
+        @keyframes popupBouquet {
+            0% { opacity: 0; transform: scale(0.15) translateY(60px) rotate(-12deg); }
+            45% { opacity: 1; transform: scale(1.16) translateY(-10px) rotate(6deg); }
+            70% { opacity: 1; transform: scale(0.96) translateY(4px) rotate(-3deg); }
+            100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+        }
+
+        @keyframes popupSanta {
+            0% { opacity: 0; transform: translateX(-120px) scale(0.4); }
+            40% { opacity: 1; transform: translateX(8px) scale(1.1); }
+            65% { opacity: 1; transform: translateX(-6px) scale(0.98); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        @keyframes giftGive {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(8deg) scale(1.15); }
+        }
+
+        @keyframes popupKiss {
+            0% { opacity: 0; transform: scale(0.1) rotate(-18deg); }
+            35% { opacity: 1; transform: scale(1.3) rotate(10deg); }
+            58% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
+            80% { opacity: 1; transform: scale(1.14) rotate(4deg); }
+            100% { opacity: 1; transform: scale(1.04) rotate(0deg); }
+        }
+
+        .anim-bouquet { animation: popupBouquet 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .anim-santa { animation: popupSanta 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .anim-gift { animation: giftGive 0.8s ease-in-out infinite; display: inline-block; }
+        .anim-kiss { animation: popupKiss 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-rose/30 selection:text-white flex items-center justify-center p-4 sm:p-6">
+
+    <!-- Arka Plan Kar Taneleri & Parıltılar Canvas -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Havai Fişek & Kalp Konfeti Canvas -->
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- SÜRPRİZ KUTU BÜYÜK POP-UP OVERLAY (Sadece Görsel Animasyon) -->
+    <div id="surprisePopupOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4 cursor-pointer">
+        <div id="surprisePopupVisual" class="text-[7rem] sm:text-[9.5rem] leading-none select-none drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"></div>
+    </div>
+
+    <!-- Ana Uygulama Konteyneri -->
+    <main class="relative z-10 w-full max-w-xl mx-auto">
+
+        <!-- 1. GİRİŞ EKRANI -->
+        <section id="introScreen" class="glass-card rounded-3xl p-8 sm:p-12 text-center fade-in">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose/15 border border-gold/30 mb-6 float-slow">
+                <svg class="w-8 h-8 text-gold" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+
+            <p class="text-gold text-xs sm:text-sm uppercase tracking-[0.25em] font-medium mb-3">Sadece Sana Özel</p>
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold text-white leading-tight mb-5">
+                2027'ye Girerken<br>
+                <span class="italic text-transparent bg-clip-text bg-gradient-to-r from-gold via-amber-200 to-rose">Küçük Bir Sürpriz</span>
+            </h1>
+
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-8 max-w-md mx-auto">
+                Yeni yıla girmeden önce bizi ve anılarımızı hatırlatacak 5 küçük sorum var. Hepsini geçince sonunda seni bir sürpriz bekliyor. ✨
+            </p>
+
+            <button id="startBtn" class="btn-magic text-white font-medium text-base px-10 py-3.5 rounded-full inline-flex items-center gap-2 cursor-pointer">
+                <span>Başla</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- 2. QUIZ EKRANI -->
+        <section id="quizScreen" class="hidden glass-card rounded-3xl p-6 sm:p-10">
+            <!-- Üst Bilgi ve İlerleme Çubuğu -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between text-xs sm:text-sm text-slate-300 mb-2">
+                    <span class="font-medium text-gold">Bizi Ne Kadar Tanıyorsun?</span>
+                    <span id="questionCounter" class="font-mono text-slate-400">1 / 5</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800/80 rounded-full overflow-hidden border border-white/5">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-gold to-rose rounded-full transition-all duration-500 ease-out" style="width: 20%;"></div>
+                </div>
+            </div>
+
+            <!-- Soru Alanı -->
+            <div id="questionContainer" class="fade-in">
+                <h2 id="questionText" class="font-serif text-xl sm:text-2xl text-white font-semibold leading-snug mb-6">
+                    Soru buraya gelecek...
+                </h2>
+
+                <!-- Şıklar -->
+                <div id="optionsContainer" class="space-y-3">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+
+            <!-- Geri Bildirim Mesajı (Doğru / Yanlış) -->
+            <div id="feedbackBox" class="hidden mt-6 p-4 rounded-2xl border text-sm sm:text-base transition-all duration-300">
+                <p id="feedbackText" class="font-medium"></p>
+            </div>
+
+            <!-- Devam Et Butonu -->
+            <div class="mt-6 flex justify-end">
+                <button id="nextBtn" class="hidden btn-magic text-white font-medium text-sm sm:text-base px-7 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer">
+                    <span id="nextBtnText">Sonraki Soru</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2.5 YAVAŞ & SİNEMATİK ÇİÇEK -> "BU SANA" -> BUKET SAHNESİ -->
+        <section id="flowerIntroScreen" class="hidden text-center fade-in">
+            <div id="flowerStage" class="flower-stage">
+                <!-- Işık Patlaması Çekirdeği -->
+                <div class="flower-core-burst"></div>
+
+                <!-- BUKET KATMANI -->
+                <div class="bouquet-wrap">
+                    <svg viewBox="0 0 300 320" class="w-full h-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="kraftBack" x1="150" y1="60" x2="150" y2="290" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#8b5e3c"/>
+                                <stop offset="100%" stop-color="#4e301d"/>
+                            </linearGradient>
+                            <linearGradient id="kraftFront" x1="150" y1="120" x2="150" y2="305" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#b07d56"/>
+                                <stop offset="100%" stop-color="#6b442a"/>
+                            </linearGradient>
+                            <linearGradient id="ribbonGold" x1="100" y1="220" x2="200" y2="250" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fde68a"/>
+                                <stop offset="50%" stop-color="#f5c76b"/>
+                                <stop offset="100%" stop-color="#b45309"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Buket Arka Ambalaj -->
+                        <path d="M150 296 L64 114 C96 92, 204 92, 236 114 L150 296 Z" fill="url(#kraftBack)" stroke="#f5c76b" stroke-opacity="0.35" stroke-width="1.2"/>
+
+                        <!-- Arka Yeşillikler -->
+                        <path d="M110 140 C82 110, 74 78, 88 64 C104 78, 114 108, 110 140 Z" fill="#166534"/>
+                        <path d="M190 140 C218 110, 226 78, 212 64 C196 78, 186 108, 190 140 Z" fill="#166534"/>
+                        <path d="M150 130 C130 92, 134 60, 150 48 C166 60, 170 92, 150 130 Z" fill="#15803d"/>
+
+                        <!-- Yan Küçük Güller -->
+                        <circle cx="102" cy="128" r="18" fill="#be123c"/>
+                        <circle cx="102" cy="128" r="11" fill="#e11d48"/>
+                        <circle cx="102" cy="128" r="5" fill="#fde68a"/>
+
+                        <circle cx="198" cy="128" r="18" fill="#9f1239"/>
+                        <circle cx="198" cy="128" r="11" fill="#fb7185"/>
+                        <circle cx="198" cy="128" r="5" fill="#fef3c7"/>
+
+                        <circle cx="124" cy="108" r="13" fill="#f59e0b"/>
+                        <circle cx="124" cy="108" r="6" fill="#fef3c7"/>
+
+                        <circle cx="176" cy="108" r="13" fill="#f59e0b"/>
+                        <circle cx="176" cy="108" r="6" fill="#fef3c7"/>
+
+                        <!-- Buket Ön Ambalaj (Bordo & Kraft Katman) -->
+                        <path d="M150 302 L82 146 C112 162, 188 162, 218 146 L150 302 Z" fill="url(#kraftFront)" stroke="#f5c76b" stroke-opacity="0.45" stroke-width="1.2"/>
+                        <path d="M150 298 L106 168 C126 178, 174 178, 194 168 L150 298 Z" fill="#7f1d1d" opacity="0.68"/>
+
+                        <!-- Altın Kurdele & Fiyonk -->
+                        <path d="M114 232 Q150 248 186 232 L182 246 Q150 262 118 246 Z" fill="url(#ribbonGold)"/>
+                        <path d="M150 240 C128 222, 114 234, 126 248 C134 256, 144 248, 150 240 Z" fill="#f5c76b"/>
+                        <path d="M150 240 C172 222, 186 234, 174 248 C166 256, 156 248, 150 240 Z" fill="#f5c76b"/>
+                        <circle cx="150" cy="240" r="6" fill="#fff7d6"/>
+                    </svg>
+                </div>
+
+                <!-- BÜYÜK TEK ÇİÇEK KATMANI -->
+                <div class="single-flower-wrap">
+                    <svg viewBox="0 0 300 350" class="w-full h-full drop-shadow-[0_14px_32px_rgba(225,29,72,0.34)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="stemGrad" x1="150" y1="322" x2="150" y2="132" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#14532d"/>
+                                <stop offset="100%" stop-color="#22c55e"/>
+                            </linearGradient>
+                            <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#22c55e"/>
+                                <stop offset="100%" stop-color="#15803d"/>
+                            </linearGradient>
+                            <linearGradient id="petalRose" x1="150" y1="145" x2="150" y2="48" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#881337"/>
+                                <stop offset="55%" stop-color="#e11d48"/>
+                                <stop offset="100%" stop-color="#fb7185"/>
+                            </linearGradient>
+                            <linearGradient id="petalGold" x1="150" y1="138" x2="150" y2="56" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#be123c"/>
+                                <stop offset="65%" stop-color="#f59e0b"/>
+                                <stop offset="100%" stop-color="#fde68a"/>
+                            </linearGradient>
+                            <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fff7d6" stop-opacity="0.95"/>
+                                <stop offset="45%" stop-color="#f5c76b" stop-opacity="0.58"/>
+                                <stop offset="100%" stop-color="#e11d48" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="soilGrad" x1="150" y1="306" x2="150" y2="338" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#4b2e22"/>
+                                <stop offset="100%" stop-color="#24130e"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Altın Işıltı -->
+                        <circle class="flower-center-glow" cx="150" cy="116" r="88" fill="url(#glowGrad)"/>
+
+                        <!-- Toprak / Tepe -->
+                        <g class="soil-mound">
+                            <path d="M62 328 C96 300, 204 300, 238 328 C204 338, 96 338, 62 328 Z" fill="url(#soilGrad)" stroke="#f5c76b" stroke-opacity="0.32" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- Kalın Kıvrımlı Sap -->
+                        <path class="flower-stem" d="M150 322 C145 274, 156 202, 150 134" stroke="url(#stemGrad)" stroke-width="7.5" stroke-linecap="round"/>
+
+                        <!-- Geniş Yapraklar -->
+                        <path class="flower-leaf-left" d="M150 245 C106 238, 80 214, 76 188 C108 188, 136 210, 150 245 Z" fill="url(#leafGrad)"/>
+                        <path class="flower-leaf-right" d="M150 220 C194 214, 220 190, 224 164 C192 164, 164 186, 150 220 Z" fill="url(#leafGrad)"/>
+
+                        <!-- Katman Katman Gül/Altın/Bordo Taç Yapraklar -->
+                        <g class="flower-bloom">
+                            <path class="petal petal-outer-left" d="M150 136 C112 120, 92 84, 112 52 C132 64, 146 98, 150 136 Z" fill="url(#petalRose)"/>
+                            <path class="petal petal-outer-right" d="M150 136 C188 120, 208 84, 188 52 C168 64, 154 98, 150 136 Z" fill="url(#petalRose)"/>
+
+                            <path class="petal petal-mid-left" d="M150 134 C122 116, 110 82, 126 52 C142 66, 148 98, 150 134 Z" fill="url(#petalGold)"/>
+                            <path class="petal petal-mid-right" d="M150 134 C178 116, 190 82, 174 52 C158 66, 152 98, 150 134 Z" fill="url(#petalGold)"/>
+
+                            <path class="petal petal-inner-left" d="M150 132 C130 112, 124 80, 138 56 C148 72, 150 100, 150 132 Z" fill="url(#petalRose)"/>
+                            <path class="petal petal-inner-right" d="M150 132 C170 112, 176 80, 162 56 C152 72, 150 100, 150 132 Z" fill="url(#petalRose)"/>
+
+                            <path d="M150 132 C134 104, 136 68, 150 44 C164 68, 166 104, 150 132 Z" fill="url(#petalRose)"/>
+                            <circle cx="150" cy="100" r="8" fill="#fef3c7"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- "Bu sana... 🌹" Yazısı -->
+            <p id="forYouText" class="for-you-text text-gold font-serif italic text-2xl sm:text-3xl mt-1 tracking-wide drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
+                Bu sana... 🌹
+            </p>
+        </section>
+
+        <!-- 3. FİNAL EKRANI (BÜYÜK SÜRPRİZ) -->
+        <section id="finalScreen" class="hidden glass-card-final rounded-3xl p-7 sm:p-11 text-center fade-in">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/10 border border-gold/30 text-gold text-xs uppercase tracking-[0.2em] mb-5">
+                <span>✨</span> Mutlu Yıllar Sevgilim <span>✨</span>
+            </div>
+
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-white mb-5">
+                İyi ki <span class="italic text-rose">Varsın</span>, İyi ki <span class="italic text-gold">Biz</span>
+            </h2>
+
+            <!-- Daktilo Efektli Romantik Mesaj -->
+            <div class="bg-slate-950/45 border border-white/10 rounded-2xl p-5 sm:p-6 mb-6 text-left">
+                <p id="typewriterMessage" class="text-slate-200 text-sm sm:text-base leading-relaxed whitespace-pre-line cursor-blink min-h-[120px]"></p>
+            </div>
+
+            <!-- 2027 3 Sürpriz Kutu -->
+            <div class="mb-7">
+                <p class="text-gold text-xs uppercase tracking-[0.2em] font-semibold mb-3">🎁 Sana 3 Küçük Sürpriz Kutu</p>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <button type="button" class="surprise-box group bg-white/5 hover:bg-gold/15 border border-gold/25 hover:border-gold/60 rounded-2xl p-3 sm:p-4 text-center transition-all duration-200 cursor-pointer"
+                        data-type="bouquet">
+                        <div class="text-2xl sm:text-3xl mb-1 group-hover:scale-110 transition-transform">🎁</div>
+                        <div class="text-xs sm:text-sm font-semibold text-white">Kutu 1</div>
+                    </button>
+
+                    <button type="button" class="surprise-box group bg-white/5 hover:bg-gold/15 border border-gold/25 hover:border-gold/60 rounded-2xl p-3 sm:p-4 text-center transition-all duration-200 cursor-pointer"
+                        data-type="santa">
+                        <div class="text-2xl sm:text-3xl mb-1 group-hover:scale-110 transition-transform">🎀</div>
+                        <div class="text-xs sm:text-sm font-semibold text-white">Kutu 2</div>
+                    </button>
+
+                    <button type="button" class="surprise-box group bg-white/5 hover:bg-gold/15 border border-gold/25 hover:border-gold/60 rounded-2xl p-3 sm:p-4 text-center transition-all duration-200 cursor-pointer"
+                        data-type="kiss">
+                        <div class="text-2xl sm:text-3xl mb-1 group-hover:scale-110 transition-transform">✨</div>
+                        <div class="text-xs sm:text-sm font-semibold text-white">Kutu 3</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Aksiyon Butonları -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button id="replayFireworksBtn" class="w-full sm:w-auto btn-magic text-white font-medium text-sm sm:text-base px-8 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Bir Daha Patlat!</span>
+                    <span>🎆</span>
+                </button>
+                <button id="restartQuizBtn" class="w-full sm:w-auto bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-medium text-sm sm:text-base px-6 py-3 rounded-full transition-colors cursor-pointer">
+                    Başa Dön
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* =====================================================================
+           1. DÜZENLENEBİLİR İÇERİK ALANI
+           Soruları ve final mesajını kendi anılarınıza göre buradan değiştirebilirsin.
+           ===================================================================== */
+        const questions = [
+            {
+                question: "Bizim için en unutulmaz ilk an hangisiydi?",
+                options: [
+                    "İlk kez uzun uzun sohbet ettiğimiz o akşam",
+                    "Beraber çekildiğimiz ilk fotoğraf",
+                    "İkimizin de aynı anda güldüğü o saçma an",
+                    "Hepsi, çünkü hepsi senle güzeldi"
+                ],
+                correct: 3,
+                feedback: "Tabii ki hepsi! Seninle geçen her an zaten başlı başına favorim. 💖"
+            },
+            {
+                question: "Sende en çok sevdiğim özellik hangisi sence?",
+                options: [
+                    "Gülüşün",
+                    "Beni tek bakışta anlaman",
+                    "Tatlı inatçılığın",
+                    "Hepsi bir paket halinde"
+                ],
+                correct: 3,
+                feedback: "Doğru bildin! Seni bir bütün olarak, her halinle çok seviyorum. ✨"
+            },
+            {
+                question: "2027'de birlikte yapmayı en çok istediğimiz şey ne?",
+                options: [
+                    "Beraber sinemaya gitmek",
+                    "Beraber tatlı yemek",
+                    "En sevdiğimiz şarkıları açıp saatlerce dolaşmak",
+                    "Hepsini tek tek tik atmak"
+                ],
+                correct: 3,
+                feedback: "2027 listemiz şimdiden hazır! Hepsini beraber yapacağız. 🌟"
+            },
+            {
+                question: "Kötü bir gün geçirdiğimde bana en iyi gelen şey nedir?",
+                options: [
+                    "Uzun bir yürüyüş",
+                    "Güzel bir uyku",
+                    "Senin sesini duymak ve varlığını hissetmek",
+                    "Sıcak bir kahve"
+                ],
+                correct: 2,
+                feedback: "Kesinlikle sen! En zor günü bile tek bir mesajınla güzelleştiriyorsun. 🤍"
+            },
+            {
+                question: "Şu an bu ekranı kapatıp sana ilk ne söylememi istersin?",
+                options: [
+                    "İyi ki varsın",
+                    "Seni çok özledim",
+                    "2027'de hep yanımda ol",
+                    "Hepsini birden!"
+                ],
+                correct: 3,
+                feedback: "İşte benim ruh eşim! 5'te 5 yaptın, şimdi sürpriz zamanı! 🎆❤️"
+            }
+        ];
+
+        const finalMessage = `Canım sevgilim,
+
+2026'nın bana verdiği en güzel hediye sensin. Gülüşünle günlerimi aydınlattığın, yanımda olduğun ve her anı daha anlamlı kıldığın için sana ne kadar teşekkür etsem az.
+
+2027'nin bize daha çok kahkaha, daha çok ortak anı ve el ele geçireceğimiz yepyeni maceralar getirmesini diliyorum. İyi ki hayatımdasın, iyi ki varsın.
+
+Yeni yılımız kutlu olsun, seni çok seviyorum! ❤️`;
+
+        /* =====================================================================
+           2. DOM ELEMENTLERİ VE DURUM YÖNETİMİ
+           ===================================================================== */
+        const introScreen = document.getElementById('introScreen');
+        const quizScreen = document.getElementById('quizScreen');
+        const flowerIntroScreen = document.getElementById('flowerIntroScreen');
+        const flowerStage = document.getElementById('flowerStage');
+        const finalScreen = document.getElementById('finalScreen');
+
+        const startBtn = document.getElementById('startBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const nextBtnText = document.getElementById('nextBtnText');
+        const replayFireworksBtn = document.getElementById('replayFireworksBtn');
+        const restartQuizBtn = document.getElementById('restartQuizBtn');
+
+        const questionCounter = document.getElementById('questionCounter');
+        const progressBar = document.getElementById('progressBar');
+        const questionContainer = document.getElementById('questionContainer');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackText = document.getElementById('feedbackText');
+        const typewriterMessage = document.getElementById('typewriterMessage');
+
+        const surprisePopupOverlay = document.getElementById('surprisePopupOverlay');
+        const surprisePopupVisual = document.getElementById('surprisePopupVisual');
+
+        let currentQuestionIndex = 0;
+        let isAnsweredCorrectly = false;
+        let typewriterTimer = null;
+        let fireworksInterval = null;
+        let flowerTimers = [];
+        let flowerHeartTimer = null;
+        let popupCloseTimer = null;
+
+        /* =====================================================================
+           3. QUIZ MANTIĞI
+           ===================================================================== */
+        function resetFlowerScene() {
+            flowerTimers.forEach((t) => clearTimeout(t));
+            flowerTimers = [];
+            if (flowerHeartTimer) {
+                clearInterval(flowerHeartTimer);
+                flowerHeartTimer = null;
+            }
+            flowerStage.classList.remove('animate-flower', 'into-bouquet', 'burst-open');
+            flowerIntroScreen.classList.remove('show-for-you', 'into-bouquet', 'burst-open');
+            flowerIntroScreen.classList.add('hidden');
+            finalScreen.classList.remove('final-emerge');
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            resetFlowerScene();
+            closeSurprisePopup();
+            introScreen.classList.add('hidden');
+            finalScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            stopGrandFireworks();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isAnsweredCorrectly = false;
+            const q = questions[currentQuestionIndex];
+
+            questionCounter.textContent = `${currentQuestionIndex + 1} / ${questions.length}`;
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            questionContainer.classList.remove('fade-in');
+            void questionContainer.offsetWidth;
+            questionContainer.classList.add('fade-in');
+
+            questionText.textContent = q.question;
+            optionsContainer.innerHTML = '';
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            nextBtnText.textContent = currentQuestionIndex === questions.length - 1
+                ? "Sürprizi Gör ✨"
+                : "Sonraki";
+
+            q.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "w-full text-left p-4 rounded-2xl bg-slate-900/60 hover:bg-slate-800/80 border border-white/10 hover:border-gold/40 text-slate-100 text-sm sm:text-base transition-all duration-200 flex items-center gap-3 cursor-pointer";
+                
+                const badge = document.createElement('span');
+                badge.className = "w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-xs font-semibold text-gold shrink-0";
+                badge.textContent = String.fromCharCode(65 + index);
+
+                const label = document.createElement('span');
+                label.textContent = optText;
+
+                btn.appendChild(badge);
+                btn.appendChild(label);
+
+                btn.addEventListener('click', (e) => handleOptionClick(btn, index, e));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleOptionClick(selectedBtn, selectedIndex) {
+            if (isAnsweredCorrectly) return;
+
+            const q = questions[currentQuestionIndex];
+            feedbackBox.classList.remove('hidden');
+
+            if (selectedIndex === q.correct) {
+                isAnsweredCorrectly = true;
+
+                selectedBtn.className = "w-full text-left p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-100 text-sm sm:text-base transition-all duration-300 flex items-center gap-3 shadow-lg shadow-emerald-950/50";
+                selectedBtn.querySelector('span').className = "w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-bold shrink-0";
+
+                Array.from(optionsContainer.children).forEach((btn, idx) => {
+                    if (idx !== selectedIndex) {
+                        btn.classList.add('opacity-40', 'pointer-events-none');
+                    }
+                });
+
+                feedbackBox.className = "mt-6 p-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 text-sm sm:text-base fade-in";
+                feedbackText.textContent = q.feedback;
+
+                const rect = selectedBtn.getBoundingClientRect();
+                spawnMiniHearts(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
+
+                nextBtn.classList.remove('hidden');
+            } else {
+                selectedBtn.classList.remove('animate-shake');
+                void selectedBtn.offsetWidth;
+                selectedBtn.classList.add('animate-shake', 'border-rose/60', 'bg-rose/10');
+
+                feedbackBox.className = "mt-6 p-4 rounded-2xl border border-rose/40 bg-rose/10 text-rose-200 text-sm sm:text-base fade-in";
+                feedbackText.textContent = "Yaklaştın ama sanki daha güzel bir cevap vardı... Bir daha dene bakalım 😉";
+            }
+        }
+
+        function goToNext() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                startFlowerIntro();
+            }
+        }
+
+        /* =====================================================================
+           3.5 YAVAŞ & SİNEMATİK ÇİÇEK -> BUKET -> FİNAL ZAMANLAMASI
+           ===================================================================== */
+        function startFlowerIntro() {
+            resetFlowerScene();
+            quizScreen.classList.add('hidden');
+            flowerIntroScreen.classList.remove('hidden');
+
+            // ADIM 1 (0 - 2.5s): Büyük çiçeği topraktan yavaşça büyüt
+            void flowerStage.offsetWidth;
+            flowerStage.classList.add('animate-flower');
+
+            // Çiçek açarken etrafından yumuşak mini kalpler yükselsin
+            flowerHeartTimer = setInterval(() => {
+                const rect = flowerStage.getBoundingClientRect();
+                spawnMiniHearts(rect.left + rect.width / 2, rect.top + rect.height * 0.36, 5);
+            }, 620);
+
+            // ADIM 2 (2.5s - 4.0s): "Bu sana... 🌹" yazısı belirsin ve 1.5s beklesin
+            flowerTimers.push(setTimeout(() => {
+                flowerIntroScreen.classList.add('show-for-you');
+            }, 2500));
+
+            // ADIM 3 (4.0s - 6.0s): Buket belirsin, tek büyük çiçek yavaşça süzülüp ortasına yerleşsin (2s)
+            flowerTimers.push(setTimeout(() => {
+                flowerIntroScreen.classList.remove('show-for-you');
+                flowerIntroScreen.classList.add('into-bouquet');
+                flowerStage.classList.add('into-bouquet');
+
+                const rect = flowerStage.getBoundingClientRect();
+                spawnHeartFirework(rect.left + rect.width / 2, rect.top + rect.height * 0.38);
+                spawnMiniHearts(rect.left + rect.width / 2, rect.top + rect.height * 0.42, 18);
+            }, 4000));
+
+            // ADIM 4 (6.0s - 6.8s): Buketin merkezinden ışık patlamasıyla final ekranı açılsın
+            flowerTimers.push(setTimeout(() => {
+                flowerIntroScreen.classList.add('burst-open');
+                flowerStage.classList.add('burst-open');
+
+                const rect = flowerStage.getBoundingClientRect();
+                spawnHeartFirework(rect.left + rect.width / 2, rect.top + rect.height * 0.4);
+                spawnMiniHearts(rect.left + rect.width / 2, rect.top + rect.height * 0.4, 24);
+            }, 6050));
+
+            flowerTimers.push(setTimeout(() => {
+                if (flowerHeartTimer) {
+                    clearInterval(flowerHeartTimer);
+                    flowerHeartTimer = null;
+                }
+                showFinalSurprise();
+            }, 6800));
+        }
+
+        function showFinalSurprise() {
+            flowerIntroScreen.classList.add('hidden');
+            finalScreen.classList.remove('hidden');
+            finalScreen.classList.remove('fade-in', 'final-emerge');
+            void finalScreen.offsetWidth;
+            finalScreen.classList.add('final-emerge');
+            startTypewriter(finalMessage);
+            startGrandFireworks();
+        }
+
+        function startTypewriter(text) {
+            if (typewriterTimer) clearInterval(typewriterTimer);
+            typewriterMessage.textContent = '';
+            typewriterMessage.classList.add('cursor-blink');
+            let i = 0;
+
+            typewriterTimer = setInterval(() => {
+                typewriterMessage.textContent += text.charAt(i);
+                i++;
+                if (i >= text.length) {
+                    clearInterval(typewriterTimer);
+                    typewriterMessage.classList.remove('cursor-blink');
+                }
+            }, 32);
+        }
+
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', goToNext);
+        replayFireworksBtn.addEventListener('click', () => {
+            launchHeartBurstWave();
+        });
+        restartQuizBtn.addEventListener('click', startQuiz);
+
+        document.addEventListener('pointerdown', (e) => {
+            if (!finalScreen.classList.contains('hidden') && !e.target.closest('button') && !e.target.closest('#surprisePopupOverlay')) {
+                spawnHeartFirework(e.clientX, e.clientY);
+                spawnMiniHearts(e.clientX, e.clientY, 12);
+            }
+        });
+
+        /* =====================================================================
+           3.6 3 SÜRPRİZ KUTU & BÜYÜK POP-UP ÇIKIŞ EFEKTLERİ
+           ===================================================================== */
+        const surpriseBoxes = document.querySelectorAll('.surprise-box');
+
+        function closeSurprisePopup() {
+            if (popupCloseTimer) {
+                clearTimeout(popupCloseTimer);
+                popupCloseTimer = null;
+            }
+            surprisePopupOverlay.classList.add('hidden');
+        }
+
+        function openSurprisePopup(type) {
+            closeSurprisePopup();
+
+            if (type === 'bouquet') {
+                surprisePopupVisual.innerHTML = `<span class="inline-block anim-bouquet">💐</span>`;
+            } else if (type === 'santa') {
+                surprisePopupVisual.innerHTML = `<span class="inline-flex items-center justify-center gap-3 anim-santa"><span>🎅</span><span class="anim-gift">🎁</span></span>`;
+            } else {
+                surprisePopupVisual.innerHTML = `<span class="inline-flex items-center justify-center gap-3 anim-kiss"><span>😘</span><span>💋</span></span>`;
+            }
+
+            surprisePopupOverlay.classList.remove('hidden');
+
+            // Merkezde büyük kalp & havai fişek patlaması
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            spawnHeartFirework(cx, cy - 40);
+            spawnMiniHearts(cx, cy, 28);
+
+            // 2.8 saniye sonra otomatik kapat
+            popupCloseTimer = setTimeout(closeSurprisePopup, 2800);
+        }
+
+        surprisePopupOverlay.addEventListener('click', closeSurprisePopup);
+
+        surpriseBoxes.forEach((box) => {
+            box.addEventListener('click', () => {
+                surpriseBoxes.forEach((b) => {
+                    b.classList.remove('bg-rose/20', 'border-gold');
+                    b.classList.add('bg-white/5', 'border-gold/25');
+                });
+                box.classList.remove('bg-white/5', 'border-gold/25');
+                box.classList.add('bg-rose/20', 'border-gold');
+
+                const type = box.dataset.type || 'bouquet';
+                openSurprisePopup(type);
+            });
+        });
+
+        /* =====================================================================
+           4. KAR YAĞIŞI VE YILDIZ PARILTILARI (CANVAS)
+           ===================================================================== */
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        const fwCanvas = document.getElementById('fireworksCanvas');
+        const fwCtx = fwCanvas.getContext('2d');
+        let snowflakes = [];
+        let sparkles = [];
+
+        function resizeCanvases() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+        }
+
+        function initSnow() {
+            snowflakes = [];
+            sparkles = [];
+            const snowCount = window.innerWidth < 640 ? 90 : 140;
+            const sparkleCount = window.innerWidth < 640 ? 25 : 40;
+
+            for (let i = 0; i < snowCount; i++) {
+                const isDetailed = Math.random() < 0.35;
+                snowflakes.push({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: isDetailed ? Math.random() * 4.5 + 3.5 : Math.random() * 2.2 + 0.8,
+                    speedY: Math.random() * 1.1 + 0.45,
+                    drift: (Math.random() - 0.5) * 0.5,
+                    opacity: Math.random() * 0.55 + 0.25,
+                    isDetailed: isDetailed,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.02
+                });
+            }
+
+            for (let i = 0; i < sparkleCount; i++) {
+                sparkles.push({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: Math.random() * 1.6 + 0.6,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: Math.random() * 0.03 + 0.01
+                });
+            }
+        }
+
+        function drawCrystalSnowflake(ctx, x, y, size, angle, opacity) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -size);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(size * 0.25, -size * 0.78);
+                ctx.moveTo(0, -size * 0.55);
+                ctx.lineTo(-size * 0.25, -size * 0.78);
+                ctx.rotate(Math.PI / 3);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawSnow() {
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+            sparkles.forEach(s => {
+                s.phase += s.speed;
+                const alpha = (Math.sin(s.phase) + 1) * 0.35 + 0.1;
+                snowCtx.beginPath();
+                snowCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                snowCtx.fillStyle = `rgba(245, 199, 107, ${alpha})`;
+                snowCtx.fill();
+            });
+
+            snowflakes.forEach(f => {
+                f.y += f.speedY;
+                f.x += f.drift + Math.sin(f.y * 0.012) * 0.35;
+                if (f.isDetailed) f.angle += f.spin;
+
+                if (f.y > snowCanvas.height + 10) {
+                    f.y = -10;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+                if (f.x > snowCanvas.width + 10) f.x = -10;
+                if (f.x < -10) f.x = snowCanvas.width + 10;
+
+                if (f.isDetailed) {
+                    drawCrystalSnowflake(snowCtx, f.x, f.y, f.r, f.angle, f.opacity);
+                } else {
+                    snowCtx.beginPath();
+                    snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    snowCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    snowCtx.fill();
+                }
+            });
+
+            requestAnimationFrame(drawSnow);
+        }
+
+        /* =====================================================================
+           5. HAVAİ FİŞEK & KALP PARTİKÜL ANİMASYONU (CANVAS)
+           ===================================================================== */
+        let particles = [];
+        const heartColors = ['#e11d48', '#ff3860', '#f5c76b', '#ffd166', '#22c55e', '#ffffff'];
+
+        function drawMiniHeart(ctx, x, y, size, color, alpha) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.translate(x, y);
+            ctx.scale(size, size);
+            ctx.beginPath();
+            ctx.moveTo(0, -0.35);
+            ctx.bezierCurveTo(-0.5, -0.9, -1.2, -0.2, 0, 0.75);
+            ctx.bezierCurveTo(1.2, -0.2, 0.5, -0.9, 0, -0.35);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function spawnMiniHearts(x, y, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4.5 + 1.5;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    gravity: 0.08,
+                    friction: 0.96,
+                    size: Math.random() * 3.5 + 2.5,
+                    color: heartColors[Math.floor(Math.random() * heartColors.length)],
+                    alpha: 1,
+                    decay: Math.random() * 0.02 + 0.015,
+                    isHeart: true
+                });
+            }
+        }
+
+        function spawnHeartFirework(cx, cy) {
+            if (particles.length > 900) {
+                particles.splice(0, 150);
+            }
+            const baseColor = heartColors[Math.floor(Math.random() * heartColors.length)];
+            const count = 22;
+            const scale = Math.random() * 0.16 + 0.24;
+
+            for (let i = 0; i < count; i++) {
+                const t = (Math.PI * 2 * i) / count;
+                const hx = 16 * Math.pow(Math.sin(t), 3);
+                const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: hx * scale + (Math.random() - 0.5) * 0.4,
+                    vy: hy * scale + (Math.random() - 0.5) * 0.4,
+                    gravity: 0.025,
+                    friction: 0.955,
+                    size: Math.random() * 1.8 + 2.2,
+                    color: i % 4 === 0 ? '#ffffff' : baseColor,
+                    alpha: 1,
+                    decay: Math.random() * 0.004 + 0.004,
+                    isHeart: false
+                });
+            }
+        }
+
+        function launchHeartBurstWave() {
+            const w = fwCanvas.width;
+            const h = fwCanvas.height;
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    const rx = Math.random() * (w * 0.86) + w * 0.07;
+                    const ry = Math.random() * (h * 0.78) + h * 0.1;
+                    spawnHeartFirework(rx, ry);
+                }, i * 90);
+            }
+        }
+
+        function startGrandFireworks() {
+            stopGrandFireworks();
+            launchHeartBurstWave();
+            fireworksInterval = setInterval(() => {
+                const x = Math.random() * (fwCanvas.width * 0.88) + fwCanvas.width * 0.06;
+                const y = Math.random() * (fwCanvas.height * 0.82) + fwCanvas.height * 0.08;
+                spawnHeartFirework(x, y);
+            }, 80);
+        }
+
+        function stopGrandFireworks() {
+            if (fireworksInterval) {
+                clearInterval(fireworksInterval);
+                fireworksInterval = null;
+            }
+        }
+
+        function animateFireworks() {
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.vx *= p.friction;
+                p.vy *= p.friction;
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                if (p.isHeart) {
+                    drawMiniHeart(fwCtx, p.x, p.y, p.size, p.color, p.alpha);
+                } else {
+                    fwCtx.save();
+                    fwCtx.globalAlpha = Math.max(0, p.alpha);
+                    fwCtx.beginPath();
+                    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    fwCtx.fillStyle = p.color;
+                    fwCtx.fill();
+                    fwCtx.restore();
+                }
+            }
+
+            requestAnimationFrame(animateFireworks);
+        }
+
+        /* =====================================================================
+           6. BAŞLATMA VE RESIZE
+           ===================================================================== */
+        window.addEventListener('resize', () => {
+            resizeCanvases();
+            initSnow();
+        });
+
+        window.onload = function () {
+            resizeCanvases();
+            initSnow();
+            drawSnow();
+            animateFireworks();
+        };
+    </script>
+</body>
+</html>
